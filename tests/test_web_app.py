@@ -128,3 +128,33 @@ def test_analyze_endpoint_honors_full_hard_budget(monkeypatch):
     assert response.status_code == 200
     assert calls == [(800, False)]
     assert response.get_json()['analysis']['total_sims'] == 800
+
+
+def test_healthz_reflects_network_readiness():
+    original = web_mod.network
+    try:
+        web_mod.network = None
+        loading_resp = web_mod.app.test_client().get('/healthz')
+        assert loading_resp.status_code == 503
+        assert loading_resp.get_json() == {'status': 'loading'}
+
+        web_mod.network = object()
+        ready_resp = web_mod.app.test_client().get('/healthz')
+        assert ready_resp.status_code == 200
+        assert ready_resp.get_json() == {'status': 'ok'}
+    finally:
+        web_mod.network = original
+
+
+def test_server_bind_config_respects_cloud_run_port_and_local_defaults(monkeypatch):
+    monkeypatch.delenv('PORT', raising=False)
+    monkeypatch.delenv('HOST', raising=False)
+    monkeypatch.delenv('K_SERVICE', raising=False)
+    assert web_mod.get_server_bind_config() == ('::', 5001)
+
+    monkeypatch.setenv('K_SERVICE', 'recursive-ttt')
+    assert web_mod.get_server_bind_config() == ('0.0.0.0', 8080)
+
+    monkeypatch.setenv('PORT', '9090')
+    assert web_mod.get_server_bind_config() == ('0.0.0.0', 9090)
+

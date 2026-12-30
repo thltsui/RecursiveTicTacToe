@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "recursive-ttt-webapp-2026",
+    "production": "recursive-ttt-webapp-2026"
+  }
+}
