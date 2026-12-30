@@ -30,7 +30,7 @@ from flask_socketio import SocketIO, emit, join_room, leave_room
 from importlib import import_module
 
 # Configure torch for thread safety and optimal inference performance
-torch.set_num_threads(2)
+torch.set_num_threads(int(os.environ.get('TORCH_NUM_THREADS', min(2, os.cpu_count() or 1))))
 
 board_mod = import_module('01_game.board')
 rules_mod = import_module('01_game.rules')
@@ -373,6 +373,14 @@ def index():
     return send_from_directory('static', 'index.html')
 
 
+@app.route('/healthz')
+def healthz():
+    """Lightweight health check endpoint for Cloud Run and container platforms."""
+    if network is None:
+        return jsonify({'status': 'loading'}), 503
+    return jsonify({'status': 'ok'}), 200
+
+
 @app.route('/api/model_info')
 def model_info():
     """Describe the exact checkpoint serving this process."""
@@ -635,11 +643,23 @@ def on_disconnect():
 
 # ── Main ────────────────────────────────────────────────────────────────────
 
+def get_server_bind_config():
+    """Return (host, port) respecting Cloud Run's PORT/K_SERVICE env vars."""
+    is_cloud_run = bool(os.environ.get('K_SERVICE'))
+    default_port = 8080 if is_cloud_run else 5001
+    default_host = '0.0.0.0' if is_cloud_run else '::'
+    host = os.environ.get('HOST', default_host)
+    port = int(os.environ.get('PORT', default_port))
+    return host, port
+
+
 if __name__ == '__main__':
     network = load_network()
     if network is None:
         print("Failed to load network. Exiting.")
         sys.exit(1)
-    print("\n✅ Server ready at http://[::]:5001")
+    host, port = get_server_bind_config()
+    display_host = f"[{host}]" if ':' in host else host
+    print(f"\n✅ Server ready at http://{display_host}:{port}")
     print("   Open in your browser to play!\n")
-    socketio.run(app, host='::', port=5001, debug=False)
+    socketio.run(app, host=host, port=port, debug=False)

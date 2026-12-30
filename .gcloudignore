@@ -1,0 +1,39 @@
+# Exclude VCS, local environments, caches, and non-web files from Cloud Run uploads
+.git/
+.github/
+.venv/
+venv/
+.pytest_cache/
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+.env*
+.vscode/
+.idea/
+
+# Training, docs, tests, and experiments not needed in the web container
+04_training/
+05_explainability/
+06_evaluation/
+configs/
+docs/
+experiments/
+logs/
+scratch/
+scripts/
+tests/
+*.md
+*.txt
+*.sh
+course.html
+eval_*.py
+play.py
+re_evaluate.py
+train.py
+fly.toml
+uv.lock
+
+# Admit only promoted deployment checkpoints
+checkpoints/*
+!checkpoints/transformer_best.pt
+!checkpoints/best_ever_model.pt
