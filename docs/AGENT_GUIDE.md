@@ -34,16 +34,16 @@ The web application provides a visual interface for humans to play against the t
 ### Tech Stack
 - **Backend**: Python, Flask, Flask-SocketIO (for real-time multiplayer).
 - **Frontend**: Vanilla HTML/JS/CSS (`index.html`, `main.js`, `style.css`).
-- **State Management**: Upstash Redis is used as a pub/sub message queue and state store to keep game rooms synchronized across multiple server instances.
+- **State Management**: In-memory `TTLCache` for multiplayer room state, with optional `REDIS_URL` support for pub/sub and shared state across multiple instances.
 
 ### Multiplayer Architecture
 - Uses `eventlet` with `eventlet.monkey_patch()` for asynchronous socket handling without blocking the main event loop.
 - The frontend forces a direct WebSocket connection (`transports: ['websocket']`) to bypass load balancer long-polling handshake scattering.
 
-### Deployment (Fly.io)
-- **Containerized**: Built via a Dockerfile running Python 3.11-slim. Dependency management is handled blazingly fast using `uv` (`uv sync --frozen --extra web`).
-- **Checkpoints**: The Docker context excludes the massive `.git` history and the bulky intermediate `.pt` checkpoints. Only the `best_model.pt` from the `checkpoints/` directory is whitelisted in `.dockerignore` to keep the Docker image slim (~194MB context).
-- **Hosting**: Deployed on Fly.io with a minimum of 2 instances for high availability. 
+### Deployment (Google Cloud Run)
+- **Containerized**: Built via [Dockerfile](../Dockerfile) running Python 3.11-slim with CPU-only PyTorch and web dependencies installed via `uv`.
+- **Checkpoints**: `.gcloudignore` and `.dockerignore` exclude `.git` history and bulky intermediate `.pt` checkpoints, admitting only the promoted deployment checkpoints (`checkpoints/transformer_best.pt` and rollback `checkpoints/best_ever_model.pt`).
+- **Hosting**: Deployed on Google Cloud Run (`recursive-ttt` in `us-east1`, live at `https://recursive-ttt.cloud.run`) with scale-to-zero (`--min-instances=0`), `--max-instances=2`, and `--session-affinity`. See [CLOUD_RUN_DEPLOYMENT.md](CLOUD_RUN_DEPLOYMENT.md) for deployment instructions.
 
 ---
 
@@ -51,11 +51,11 @@ The web application provides a visual interface for humans to play against the t
 
 The repository's evolution and various workstreams are separated into distinct branches (both locally and on `origin`). Before making structural changes, ensure you are on the correct branch for the task at hand.
 
-- `main`
-  The primary backbone of the project containing the foundational game logic, PyTorch network, and MCTS training loop.
+- `main` **(Current Active Branch for Production)**
+  The primary backbone of the project containing the foundational game logic, PyTorch networks, MCTS training loop, web application, and Google Cloud Run deployment configuration.
 
-- `webapp` **(Current Active Branch for Deployment)**
-  Contains all web application code, Flask-SocketIO multiplayer integration, and Docker/Fly.toml deployment configuration. This branch hosts the production code that players interact with.
+- `webapp` *(Legacy)*
+  Historical web deployment branch previously used before web deployment was consolidated onto `main`.
 
 - `Substack`
   Dedicated solely to educational content. All active Substack drafts are currently hosted and managed at [https://tthl.substack.com/publish/posts/drafts](https://tthl.substack.com/publish/posts/drafts). 

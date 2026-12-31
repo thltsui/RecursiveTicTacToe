@@ -409,7 +409,7 @@ function startMultiplayerGame(roomToJoin = null) {
     difficultySelector.style.display = 'none'; // Hide difficulty in multiplayer
     setStatus('Connecting to game server...', '');
 
-    // Connect to WebSockets exclusively to avoid Fly.io load balancer issues across 2 machines
+    // Connect to WebSockets exclusively to avoid load balancer long-polling issues across instances
     socket = io({ transports: ['websocket'] });
 
     setupSocketListeners();

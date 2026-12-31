@@ -30,7 +30,6 @@ eval_*.py
 play.py
 re_evaluate.py
 train.py
-fly.toml
 uv.lock
 
 # Admit only promoted deployment checkpoints

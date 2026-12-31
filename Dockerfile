@@ -36,5 +36,5 @@ COPY checkpoints/ ./checkpoints/
 EXPOSE 8080
 
 # Run the Flask-SocketIO app using its built-in eventlet WSGI server
-# (binds $PORT on 0.0.0.0 in Cloud Run, or port 5001 locally/Fly.io).
+# (binds $PORT on 0.0.0.0 in Cloud Run, or port 5001 locally).
 CMD ["python", "web_app/app.py"]
